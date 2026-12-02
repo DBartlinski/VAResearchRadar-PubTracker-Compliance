@@ -41,7 +41,7 @@ def get_station_numbers(station_str, alt_station_str=None):
 
 
 # ---------------------------------------------------------------------------
-# Helper: Dimensions search terms
+# Helper: VARR search terms
 # ---------------------------------------------------------------------------
 
 def get_search_terms(vamc_display):
@@ -110,7 +110,7 @@ def count_pubtracker_for_vamc(station_str, alt_station_str, quarter_station_coun
 
 def count_dimensions_for_vamc(vamc_display, not_in_dimensions, quarter_pub_list):
     """
-    Count Dimensions publications attributed to a VAMC.
+    Count VARR publications attributed to a VAMC.
 
     Each publication is counted at most once per VAMC.
     Matching uses case-insensitive substring search: a publication is matched
@@ -145,7 +145,7 @@ def count_dimensions_for_vamc(vamc_display, not_in_dimensions, quarter_pub_list)
 
 def calculate_compliance(pt_counts, dim_pub_list, vamc_ref=None):
     """
-    Merge PubTracker and Dimensions counts and produce the compliance table.
+    Merge PubTracker and VARR counts and produce the compliance table.
 
     Parameters
     ----------
@@ -153,10 +153,10 @@ def calculate_compliance(pt_counts, dim_pub_list, vamc_ref=None):
     dim_pub_list : list OR dict
                    - list [(pub_id, [org_name, ...])]: one flat pool applied to every
                      quarter identically (legacy behavior - used when the caller can't
-                     split Dimensions records by their own publication date, e.g. a
-                     manually-uploaded, already quarter-filtered Dimensions export).
+                     split VARR records by their own publication date, e.g. a
+                                          manually-uploaded, already quarter-filtered VARR export).
                    - dict {(fy_year, q): [(pub_id, [org_name, ...]), ...]}: per-quarter
-                     pools, each Dimensions record assigned to the quarter of its own
+                     pools, each VARR record assigned to the quarter of its own
                      publication date (see dimensions_processor.process_dimensions_by_quarter).
     vamc_ref     : DataFrame or None (loaded from file if None)
 
@@ -203,7 +203,7 @@ def calculate_compliance(pt_counts, dim_pub_list, vamc_ref=None):
             'VA Funded': va_funded if va_funded != 'nan' else '',
         }
 
-        # Year-total Dimensions count, deduplicated across quarters (same pool for all
+        # Year-total VARR count, deduplicated across quarters (same pool for all
         # quarters when dim_pub_list is a flat legacy list).
         fy_dim_count, fy_matched_ids = count_dimensions_for_vamc(vamc_display, not_in_dim, combined_dim_pub_list)
         fy_diagnostics[vamc_display] = {'dim_count': fy_dim_count, 'matched_pub_ids': fy_matched_ids}
@@ -249,7 +249,7 @@ def calculate_compliance(pt_counts, dim_pub_list, vamc_ref=None):
             row[f'{label} Dimensions Count'] = dim_count
             row[f'{label} % Entered'] = pct
 
-        # Year-total column set (PT summed across quarters, Dimensions deduplicated)
+        # Year-total column set (PT summed across quarters, VARR deduplicated)
         if not_in_dim:
             fy_pct = '100%'
         elif fy_pt_total == 0 and fy_dim_count == 0:
@@ -319,7 +319,7 @@ def _generate_report(result_df, quarters, pt_counts):
         if not total_rows.empty:
             t = total_rows.iloc[0]
             lines.append(f"  Total PubTracker submissions : {t[pt_col]}")
-            lines.append(f"  Total Dimensions publications: {t[dim_col]}")
+            lines.append(f"  Total VARR publications: {t[dim_col]}")
             lines.append(f"  Overall % Entered            : {t[pct_col]}")
 
         # Top 10 by PubTracker count
@@ -329,17 +329,17 @@ def _generate_report(result_df, quarters, pt_counts):
             name = row['VAMC'][:52]
             lines.append(f"  {name:<52} PT:{row[pt_col]:>5}  DIM:{row[dim_col]:>5}  {str(row[pct_col]):>6}")
 
-        # Zero PubTracker submissions (with Dimensions data present)
+        # Zero PubTracker submissions (with VARR data present)
         zero_with_dim = data_rows[(data_rows[pt_col] == 0) & (data_rows[dim_col] > 0)]
         if not zero_with_dim.empty:
-            lines.append(f'\nVAMCs with 0 PubTracker submissions but Dimensions data exists:')
+            lines.append(f'\nVAMCs with 0 PubTracker submissions but VARR data exists:')
             for _, row in zero_with_dim.iterrows():
                 lines.append(f"  {row['VAMC'][:60]}  (DIM: {row[dim_col]})")
 
-        # Data quality flags: PubTracker > 1.5× Dimensions
+        # Data quality flags: PubTracker > 1.5× VARR
         high = data_rows[(data_rows[pt_col] > data_rows[dim_col] * 1.5) & (data_rows[dim_col] > 0)]
         if not high.empty:
-            lines.append(f'\nData quality – PubTracker > 1.5× Dimensions (review recommended):')
+            lines.append(f'\nData quality – PubTracker > 1.5× VARR (review recommended):')
             for _, row in high.iterrows():
                 lines.append(f"  {row['VAMC'][:52]}  PT:{row[pt_col]}  DIM:{row[dim_col]}  {row[pct_col]}")
 

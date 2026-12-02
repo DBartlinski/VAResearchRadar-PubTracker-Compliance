@@ -52,4 +52,4 @@ The local Streamlit app (`streamlit run dashboard.py`) picks up the newest expor
 - Each record gets a `VA Evidence` level: **strong** (a standardized VA organization or VA funding), **medium** (VA named in the raw affiliations, excluding bare "VA" that can mean Virginia) or **weak** (neither). Weak records are left out of the dashboard data and listed in `data/varr_baseline_FY26_below_evidence.csv` for audit. Use `--min-evidence weak` to keep everything.
 - Internal field names keep the Dimensions column names so the processors stay unchanged.
 
-`docs/documentation.html` describes this VARR-based workflow, including how to update the PubTracker data. `PubTracker compliance report SOP.*` and `DIMENSIONS_EXPORT.md` still describe the original Dimensions workflow.
+`docs/documentation.html` describes this VARR-based workflow, including how to update the PubTracker data. `PubTracker compliance report SOP.*` still describes the original Dimensions workflow.

@@ -1,4 +1,4 @@
-"""Optional PubTracker corroboration check for Dimensions-based ORD funding tags.
+"""Optional PubTracker corroboration check for VARR-based ORD funding tags.
 
 PubTracker is a manually user-submitted system and only covers a subset of VA
 publications, so it is never used to replace or lower the bar for the text-based
@@ -82,7 +82,7 @@ def load_pubtracker_submissions(path: Path | list[Path] | None = None) -> pd.Dat
 def crossref_ord_funding(publications: pd.DataFrame, pubtracker: pd.DataFrame) -> pd.DataFrame:
     """Return `publications` with PubTracker corroboration columns appended.
 
-    Does not modify any existing column, including the Dimensions-based ORD tags.
+    Does not modify any existing column, including the VARR-based ORD tags.
     """
     result = publications.copy()
     result["_norm_title"] = result["Title"].map(_normalize_title)

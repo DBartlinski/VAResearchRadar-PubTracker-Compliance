@@ -1,6 +1,6 @@
-"""Dimensions-vs-PubTracker submission compliance.
+"""VARR-vs-PubTracker submission compliance.
 
-Dimensions is treated as the true source; PubTracker is the user-submitted supplement
+VARR is treated as the true source; PubTracker is the user-submitted supplement
 being audited. Only titles are shared between the two exports, so matching is
 normalized-exact title first, then fuzzy title (gated by facility agreement).
 """
@@ -22,7 +22,7 @@ from fiscal_year import FISCAL_YEAR, FY_END as _FY_END, FY_SHORT, FY_START as _F
 FY_START = pd.Timestamp(_FY_START)
 FY_END = pd.Timestamp(_FY_END)
 UNATTRIBUTED = "Unattributed (no VAMC match)"
-# Dimensions `Publication Type` values that are not published journal items; unknown values are kept.
+# VARR `Publication Type` values that are not published journal items; unknown values are kept.
 NON_PUBLICATION_TYPES = {"preprint", "chapter", "proceeding", "book", "monograph", "edited book", "seminar"}
 
 PUBTRACKER_COLUMNS = ["Record ID", "Title", "Date Created", "POC Medical Center", "POC Medical Center Number"]
@@ -50,7 +50,7 @@ def _read_pubtracker_file(path: Path) -> pd.DataFrame:
 def load_pubtracker_files(paths: list[str | Path], station_lookup: dict[str, set[str]]) -> pd.DataFrame:
     """Load PubTracker `publication` rows from one or more exports.
 
-    `PubTracker Date` is the Publication Date (comparable to Dimensions), falling back to Date Created.
+    `PubTracker Date` is the Publication Date (comparable to VARR), falling back to Date Created.
     """
     frames = [_read_pubtracker_file(Path(path)) for path in paths]
     raw = pd.concat(frames, ignore_index=True).drop_duplicates(subset="Record ID")
@@ -69,7 +69,7 @@ def load_pubtracker_files(paths: list[str | Path], station_lookup: dict[str, set
 
 
 def quarter_options(publications: pd.DataFrame, fiscal_year: int = FY_SHORT) -> dict[str, tuple[pd.Timestamp, pd.Timestamp]]:
-    """Selectable periods (whole year plus each FY quarter present in the Dimensions data)."""
+    """Selectable periods (whole year plus each FY quarter present in the VARR data)."""
     options = {f"Whole FY{fiscal_year}": (FY_START, FY_END)}
     present = set(publications["Fiscal Period"].dropna())
     for quarter in (1, 2, 3, 4):
@@ -189,7 +189,7 @@ def match_to_pubtracker(
     pubtracker: pd.DataFrame,
     threshold: float = 90.0,
 ) -> pd.DataFrame:
-    """Tag each Dimensions record Matched (exact) / Matched (fuzzy) / Missing."""
+    """Tag each VARR record Matched (exact) / Matched (fuzzy) / Missing."""
     pub_ids = publications["Publication ID"].tolist()
     results = _best_matches(
         publications["Title"].map(_normalize_title).tolist(),
@@ -218,7 +218,7 @@ def facility_rates(
     results: pd.DataFrame,
     pub_facilities: dict[str, frozenset[str]],
 ) -> pd.DataFrame:
-    """Per-facility Dimensions total, found in PubTracker, missing, and submission rate (%)."""
+    """Per-facility VARR total, found in PubTracker, missing, and submission rate (%)."""
     rows = []
     for pub_id, match_type in zip(results["Publication ID"], results["Match Type"]):
         for facility in pub_facilities.get(pub_id) or (UNATTRIBUTED,):
@@ -235,7 +235,7 @@ def facility_rates(
 
 
 def quarter_rates(results: pd.DataFrame, scoped: pd.DataFrame) -> pd.DataFrame:
-    """Submission rate per fiscal period, assigned by the Dimensions date only."""
+    """Submission rate per fiscal period, assigned by the VARR date only."""
     frame = results[["Publication ID", "Match Type"]].merge(
         scoped[["Publication ID", "Fiscal Period"]], on="Publication ID", how="left"
     )
@@ -262,7 +262,7 @@ def _text(value) -> str:
 
 
 def record_links(row) -> dict[str, str]:
-    """Every active link for one Dimensions record; blank when Dimensions has none."""
+    """Every active link for one VARR record; blank when VARR has none."""
     pmcid = _text(row.get("PMCID")).strip()
     pub_id = _text(row.get("Publication ID"))
     return {
@@ -276,7 +276,7 @@ def record_links(row) -> dict[str, str]:
 
 
 def add_record_links(frame: pd.DataFrame, publications: pd.DataFrame, id_column: str = "Publication ID") -> pd.DataFrame:
-    """Append LINK_COLUMNS to an export, looked up from the Dimensions records by ID."""
+    """Append LINK_COLUMNS to an export, looked up from the VARR records by ID."""
     needed = publications[publications["Publication ID"].isin(frame[id_column])]
     table = pd.DataFrame(
         [{"Publication ID": row["Publication ID"], **record_links(row)} for row in needed.to_dict("records")],
@@ -294,7 +294,7 @@ def records_by_facility(
     pub_facilities: dict[str, frozenset[str]],
     in_pubtracker: bool = False,
 ) -> pd.DataFrame:
-    """One row per (Dimensions record, facility) found / not found in PubTracker, newest Dimensions date first."""
+    """One row per (VARR record, facility) found / not found in PubTracker, newest VARR date first."""
     found = results["Match Type"].ne("Missing")
     selected = results[found if in_pubtracker else ~found].set_index("Publication ID")
     records = scoped[scoped["Publication ID"].isin(selected.index)]
@@ -339,7 +339,7 @@ def matched_records_table(
     pubtracker: pd.DataFrame,
     pub_facilities: dict[str, frozenset[str]],
 ) -> pd.DataFrame:
-    """Matched records with the Dimensions date as the published date; PubTracker dates kept for audit."""
+    """Matched records with the VARR date as the published date; PubTracker dates kept for audit."""
     matched = results[results["Match Type"].ne("Missing")]
     dims = scoped[["Publication ID", "Title", "Canonical Date"]].rename(columns={"Canonical Date": "Dimensions Date"})
     pt = pubtracker[["Record ID", "Date Created", "Publication Date"]].drop_duplicates("Record ID").rename(columns={
@@ -365,7 +365,7 @@ def match_pubtracker_to_dimensions(
     pub_facilities: dict[str, frozenset[str]],
     threshold: float = 90.0,
 ) -> pd.DataFrame:
-    """Match every PubTracker row against the full prepared Dimensions set (not just eligible records)."""
+    """Match every PubTracker row against the full prepared VARR set (not just eligible records)."""
     pub_ids = publications["Publication ID"].tolist()
     results = _best_matches(
         pubtracker["_norm_title"].tolist(),

@@ -1,4 +1,4 @@
-"""Classify Dimensions records by VA funding evidence (separate from the dashboard's ORD tagging)."""
+"""Classify VARR records by VA funding evidence (separate from the dashboard's ORD tagging)."""
 import re
 
 import pandas as pd

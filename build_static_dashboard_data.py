@@ -1,7 +1,7 @@
 """Build the slim JSON dataset consumed by docs/dashboard.html (static GitHub Pages dashboard).
 
 Runs the existing dashboard pipeline (load + facility match + ORD tagging) against the
-current FY26 filtered Dimensions export, then writes compact JSON files under docs/data/
+current VARR baseline export (data/varr_baseline_FY<yy>.csv), then writes compact JSON files under docs/data/
 containing only the columns the static page needs to render (no abstracts/funding text).
 """
 from __future__ import annotations

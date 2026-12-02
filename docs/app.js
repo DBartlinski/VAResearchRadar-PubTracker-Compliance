@@ -11,8 +11,8 @@ const EXCLUDED_DOC_TYPES = new Set(['conference abstract', 'correction erratum']
 let vamcRef          = [];   // rows from vamc_reference.csv
 let ptRaw            = null; // { text, result } after PT upload
 let dimRawTexts      = [];   // array of raw CSV texts (one per uploaded file)
-let dimPubList       = [];   // merged, deduplicated pub list from all Dimensions files
-let dimDateInfo      = {};   // date range info from merged Dimensions data
+let dimPubList       = [];   // merged, deduplicated pub list from all VARR files
+let dimDateInfo      = {};   // date range info from merged VARR data
 let availableQuarters = [];  // [{fy, q, label}] detected from PubTracker
 let selectedQuarters  = [];  // [{fy, q, label}] chosen by user
 let resultRows        = [];  // final compliance table rows
@@ -171,7 +171,7 @@ function parsePubTracker(csvText, includePresentation = false) {
 }
 
 // ============================================================
-// 6. DIMENSIONS PROCESSING
+// 6. VARR PROCESSING
 // ============================================================
 function parseDimensions(csvText, startDate = null, endDate = null) {
   // Strip UTF-8 BOM if present
@@ -265,7 +265,7 @@ function parseDimensions(csvText, startDate = null, endDate = null) {
 }
 
 /**
- * Parse and merge multiple Dimensions CSV texts into a single deduplicated pub list.
+ * Parse and merge multiple VARR CSV texts into a single deduplicated pub list.
  * Deduplicates by Publication ID across all files.
  */
 function parseDimensionsMulti(csvTexts) {
@@ -363,7 +363,7 @@ function calculateCompliance(ptCounts, dimPubList, quarters) {
       vaFunded:  vaFunded === 'nan' ? '' : vaFunded,
     };
 
-    // Dimensions count is the same pool for all quarters in this run
+    // VARR count is the same pool for all quarters in this run
     const { count: dimCount, matchedIds } =
       countDimensionsForVamc(vamcDisplay, notInDim, dimPubList);
 
@@ -407,7 +407,7 @@ function calculateCompliance(ptCounts, dimPubList, quarters) {
 // ============================================================
 function pctCssClass(pct, notInDim, ptCount, dimCount) {
   if (notInDim || (ptCount === 0 && dimCount === 0)) return 'table-secondary';
-  if (!pct) return 'pct-undefined';  // PT > 0 but Dimensions = 0
+  if (!pct) return 'pct-undefined';  // PT > 0 but VARR = 0
   const val = parseInt(pct, 10);
   if (isNaN(val)) return '';
   if (val >= 100)  return 'pct-positive';  // Compliant (>=100%) - green
@@ -429,7 +429,7 @@ function renderTable(rows, quarters) {
     <th>VAMC</th><th>Station No.</th><th>VA Funded</th>`;
   quarters.forEach(({ label }) => {
     th += `<th class="text-end">${label}<br>PubTracker</th>`;
-    th += `<th class="text-end">${label}<br>Dimensions</th>`;
+    th += `<th class="text-end">${label}<br>VARR</th>`;
     th += `<th class="text-end">${label}<br>% Entered</th>`;
   });
   th += '</tr></thead>';
@@ -515,7 +515,7 @@ function generateReport(rows, quarters) {
       const totalPctNum = totalPct && !(totalPtVal === 0 && totalDimVal === 0) ? parseInt(totalPct, 10) : null;
       const totalPctDisplay = totalPctNum !== null ? (totalPctNum >= 100 ? '+' : '-') + totalPct : totalPct;
       lines.push(`  Total PubTracker submissions : ${totalRow[`${label}_pt`]}`);
-      lines.push(`  Total Dimensions publications: ${totalRow[`${label}_dim`]}`);
+      lines.push(`  Total VARR publications: ${totalRow[`${label}_dim`]}`);
       lines.push(`  Overall % Entered            : ${totalPctDisplay}`);
     }
 
@@ -538,23 +538,23 @@ function generateReport(rows, quarters) {
         lines.push(`  ${name} PT:${pt}  DIM:${dim}  ${pct}`);
       });
 
-    // VAMCs with zero PT submissions but Dimensions data
+    // VAMCs with zero PT submissions but VARR data
     const zeroPT = dataRows.filter(r =>
       (r[`${label}_pt`] || 0) === 0 && (r[`${label}_dim`] || 0) > 0
     );
     if (zeroPT.length) {
-      lines.push('\nVAMCs with 0 PubTracker submissions but Dimensions data exists:');
+      lines.push('\nVAMCs with 0 PubTracker submissions but VARR data exists:');
       zeroPT.forEach(r =>
         lines.push(`  ${r.vamc.slice(0, 60)}  (DIM: ${r[`${label}_dim`]})`)
       );
     }
 
-    // Data quality: PT > 1.5× Dimensions
+    // Data quality: PT > 1.5× VARR
     const high = dataRows.filter(r =>
       (r[`${label}_pt`] || 0) > (r[`${label}_dim`] || 0) * 1.5 && (r[`${label}_dim`] || 0) > 0
     );
     if (high.length) {
-      lines.push('\nData quality – PubTracker > 1.5× Dimensions (review recommended):');
+      lines.push('\nData quality – PubTracker > 1.5× VARR (review recommended):');
       high.forEach(r =>
         lines.push(`  ${r.vamc.slice(0, 52)}  PT:${r[`${label}_pt`]}  DIM:${r[`${label}_dim`]}  ${r[`${label}_pct`]}`)
       );
@@ -631,7 +631,7 @@ function renderMetrics(rows, quarters) {
               <div class="fs-5 fw-bold">${totalRow[`${label}_pt`]}</div>
             </div>
             <div class="col-4 border-start border-end">
-              <div class="small text-muted">Dimensions</div>
+              <div class="small text-muted">VARR</div>
               <div class="fs-5 fw-bold">${totalRow[`${label}_dim`]}</div>
             </div>
             <div class="col-4">
@@ -702,10 +702,10 @@ async function loadAutoCompliance() {
   const cr = payload.crossrefSummary || { matched: 0, corroborated: 0 };
   const crPct = cr.matched ? Math.round(cr.corroborated / cr.matched * 100) : 0;
   document.getElementById('dimDateInfo').innerHTML =
-    `Auto-loaded from <strong>${escHtml(genFrom.dimensions || 'Dimensions dataset')}</strong> and ` +
+    `Auto-loaded from <strong>${escHtml(genFrom.dimensions || 'VARR dataset')}</strong> and ` +
     `<strong>${escHtml(genFrom.pubtracker || 'PubTracker export')}</strong>. ` +
     `PubTracker corroboration: <strong>${cr.corroborated}/${cr.matched}</strong> (${crPct}%) of matched ` +
-    `Dimensions publications also found by title in PubTracker.`;
+    `VARR publications also found by title in PubTracker.`;
   document.getElementById('dimDateInfo').classList.remove('d-none');
 
   document.getElementById('quarterDownloads').innerHTML = selectedQuarters.map(q => `
@@ -742,8 +742,8 @@ function runGenerate() {
         if (ptResult.counts[key]) ptCounts[key] = ptResult.counts[key];
       });
 
-      // Parse Dimensions without date filtering — per SOP the user uploads
-      // the appropriate Dimensions file; all records in the file are counted.
+      // Parse VARR without date filtering — per SOP the user uploads
+      // the appropriate VARR file; all records in the file are counted.
       const { pubList, dateInfo } = parseDimensionsMulti(dimRawTexts);
       dimPubList  = pubList;
       dimDateInfo = dateInfo;
@@ -755,9 +755,9 @@ function runGenerate() {
       renderMetrics(resultRows, selectedQuarters);
       renderTable(resultRows, selectedQuarters);
 
-      // Dimensions info banner
+      // VARR info banner
       const dimInfoEl = document.getElementById('dimDateInfo');
-      let dimMsg = `Dimensions: <strong>${dimPubList.length}</strong> unique publications loaded`;
+      let dimMsg = `VARR: <strong>${dimPubList.length}</strong> unique publications loaded`;
       if (dimDateInfo.totalCount !== dimPubList.length) {
         dimMsg += ` (${dimDateInfo.totalCount} total across all files, deduplicated)`;
       }
@@ -840,7 +840,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // ── Dimensions upload (multiple files) ───────────────────────────────
+  // ── VARR upload (multiple files) ───────────────────────────────
   document.getElementById('dimFile').addEventListener('change', async e => {
     const files = Array.from(e.target.files);
     if (!files.length) return;

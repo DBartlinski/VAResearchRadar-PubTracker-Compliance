@@ -1,6 +1,6 @@
-"""Tag Dimensions publications with VA ORD Broad Portfolios and Actively Managed Portfolios.
+"""Tag VARR publications with VA ORD Broad Portfolios and Actively Managed Portfolios.
 
-Dimensions has no dedicated ORD field, so this infers portfolio membership from
+VARR has no dedicated ORD field, so this infers portfolio membership from
 free text (Funding, Acknowledgements, Authors Affiliations, Title, Abstract, MeSH
 terms) using two signals:
 
@@ -148,7 +148,7 @@ def extract_actively_managed_portfolios(text: str) -> set[str]:
 
 
 def tag_publication(row: pd.Series) -> dict:
-    """Tag a single Dimensions publication row with ORD portfolio evidence."""
+    """Tag a single VARR publication row with ORD portfolio evidence."""
     funding_text = _combine_text(row, FUNDING_TEXT_COLUMNS)
     topic_text = _combine_text(row, TOPIC_TEXT_COLUMNS)
 

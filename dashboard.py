@@ -34,8 +34,8 @@ from processors.pubtracker_compliance import (
 
 DATA_PATH = BASELINE_CSV
 PUBTRACKER_PATHS = find_export_set()
-COMPLIANCE_TAB_TITLE = "Dimensions-PubTracker Complience Oct 2026"
-DIM_TO_PT_TAB_TITLE = "Dimensions to PubTracker (Build 01)"
+COMPLIANCE_TAB_TITLE = "VARR-PubTracker Compliance Oct 2026"
+DIM_TO_PT_TAB_TITLE = "VARR to PubTracker (Build 01)"
 BUILD_02_TAB_TITLE = "Not in PubTracker (Build 02)"
 NOT_IN_PUBTRACKER = "Not in PubTracker"
 LINK_LABELS = {
@@ -346,7 +346,7 @@ def render_pubtracker_crossref(publications: pd.DataFrame) -> None:
             "Adds a corroboration check for the subset of publications also manually submitted to PubTracker. "
             "PubTracker only covers user-submitted records and is not comprehensive, so turning this on never "
             "changes the ORD numbers above - it only adds an extra section below. Leave it off to keep the "
-            "Dimensions-only view (the default, unaffected by this feature)."
+            "VARR-only view (the default, unaffected by this feature)."
         ),
     )
     if not use_pubtracker:
@@ -392,7 +392,7 @@ def render_pubtracker_crossref(publications: pd.DataFrame) -> None:
 def render_ord_portfolios(publications: pd.DataFrame, matches: pd.DataFrame) -> None:
     st.subheader("ORD portfolio attribution")
     st.caption(
-        "Dimensions has no dedicated ORD field, so Broad Portfolio tags are inferred from VA grant award "
+        "VARR has no dedicated ORD field, so Broad Portfolio tags are inferred from VA grant award "
         "prefixes and service names in the funding/acknowledgement text. Actively Managed Portfolio tags are "
         "inferred from topic keywords in the title/abstract/MeSH terms, but a topic match alone is not funding "
         "evidence, so an Actively Managed tag is only counted here once the record also carries ORD funding "
@@ -490,7 +490,7 @@ def render_impact(publications: pd.DataFrame) -> None:
 
 
 st.markdown('<div class="dashboard-kicker">VA research publications</div>', unsafe_allow_html=True)
-st.title("Dimensions Records Dashboard")
+st.title("VARR Records Dashboard")
 st.markdown(
     '<div class="dashboard-note">Explore publication records, fiscal timing, facility attribution, and research impact before PubTracker reconciliation.</div>',
     unsafe_allow_html=True,
@@ -502,7 +502,7 @@ def cached_pubtracker(paths: tuple[str, ...], modified_times: tuple[float, ...])
     return load_pubtracker_files(list(paths), build_station_lookup())
 
 
-@st.cache_data(show_spinner="Matching Dimensions records to PubTracker...")
+@st.cache_data(show_spinner="Matching VARR records to PubTracker...")
 def cached_match(threshold: float, cache_key: str, _scoped, _pub_facilities, _pubtracker) -> pd.DataFrame:
     del cache_key
     return match_to_pubtracker(_scoped, _pub_facilities, _pubtracker, threshold)
@@ -511,7 +511,7 @@ def cached_match(threshold: float, cache_key: str, _scoped, _pub_facilities, _pu
 def render_pubtracker_compliance(dataset: DashboardDataset) -> None:
     st.subheader(COMPLIANCE_TAB_TITLE)
     st.caption(
-        "Dimensions is treated as the true source; PubTracker is the user-submitted supplement being audited. "
+        "VARR is treated as the true source; PubTracker is the user-submitted supplement being audited. "
         "Records are matched by title only (exact, then fuzzy), so treat results as evidence for review."
     )
     missing_files = [path for path in PUBTRACKER_PATHS if not path.exists()]
@@ -534,7 +534,7 @@ def render_pubtracker_compliance(dataset: DashboardDataset) -> None:
         help="Titles not matched exactly are accepted when similarity is at least this value and the facilities agree.",
     )
     if scoped.empty:
-        st.info("No Dimensions records fall in the selected period.")
+        st.info("No VARR records fall in the selected period.")
         return
 
     pub_facilities = facility_map(dataset.facility_matches)
@@ -543,7 +543,7 @@ def render_pubtracker_compliance(dataset: DashboardDataset) -> None:
 
     found = results["Match Type"].ne("Missing")
     metric_columns = st.columns(5)
-    metric_columns[0].metric(f"Dimensions records ({period})", f"{len(results):,}")
+    metric_columns[0].metric(f"VARR records ({period})", f"{len(results):,}")
     metric_columns[1].metric("Found in PubTracker", f"{int(found.sum()):,}")
     metric_columns[2].metric("  exact / fuzzy", f"{int(results['Match Type'].eq('Matched (exact)').sum()):,} / {int(results['Match Type'].eq('Matched (fuzzy)').sum()):,}")
     metric_columns[3].metric("Missing from PubTracker", f"{int((~found).sum()):,}")
@@ -552,8 +552,8 @@ def render_pubtracker_compliance(dataset: DashboardDataset) -> None:
         f"{stats['source_records']:,} source records: excluded {stats['excluded_document_type']:,} conference abstracts/corrections, "
         f"{stats['excluded_publication_type']:,} preprints, chapters, proceedings or books, "
         f"{stats['excluded_undated_or_year_only']:,} with no exact date, {stats['excluded_out_of_range']:,} outside Oct 1, 2025 - Sep 30, 2026. "
-        f"All {len(pubtracker):,} PubTracker publication submissions are compared with the Dimensions records dated "
-        f"{start:%Y-%m-%d} to {end:%Y-%m-%d}; the Dimensions publication date decides the period, so PubTracker's own "
+        f"All {len(pubtracker):,} PubTracker publication submissions are compared with the VARR records dated "
+        f"{start:%Y-%m-%d} to {end:%Y-%m-%d}; the VARR publication date decides the period, so PubTracker's own "
         "date is not used. A record with several facilities counts toward each."
     )
 
@@ -579,7 +579,7 @@ def render_pubtracker_compliance(dataset: DashboardDataset) -> None:
     columns = ["Title", "Canonical Date", "Document Type", "Source title", "Matched Facilities", "DOI Link", "PubMed Link", "Publication ID"]
     missing = scoped[in_facility & scoped["Publication ID"].isin(missing_ids)][[c for c in columns if c in scoped]].copy()
     missing["Canonical Date"] = missing["Canonical Date"].dt.strftime("%Y-%m-%d")
-    st.caption(f"{len(missing):,} Dimensions records for this facility were not found in PubTracker.")
+    st.caption(f"{len(missing):,} VARR records for this facility were not found in PubTracker.")
     st.dataframe(
         missing, use_container_width=True, hide_index=True, height=420,
         column_config={"DOI Link": st.column_config.LinkColumn("DOI"), "PubMed Link": st.column_config.LinkColumn("PubMed")},
@@ -599,7 +599,7 @@ def render_pubtracker_compliance(dataset: DashboardDataset) -> None:
         st.dataframe(fuzzy.sort_values("Match Score"), use_container_width=True, hide_index=True, height=360)
 
 
-@st.cache_data(show_spinner="Checking every PubTracker record against Dimensions...")
+@st.cache_data(show_spinner="Checking every PubTracker record against VARR...")
 def cached_reverse_match(threshold: float, cache_key: str, _pubtracker, _publications, _pub_facilities) -> pd.DataFrame:
     del cache_key
     return match_pubtracker_to_dimensions(_pubtracker, _publications, _pub_facilities, threshold)
@@ -619,8 +619,8 @@ def _csv(frame: pd.DataFrame) -> bytes:
 def render_dimensions_to_pubtracker(dataset: DashboardDataset) -> None:
     st.subheader(DIM_TO_PT_TAB_TITLE)
     st.caption(
-        "Starts from every eligible Dimensions record (the authoritative source) and checks whether it also "
-        "appears in PubTracker. For matched records the Dimensions date is the published date and decides the "
+        "Starts from every eligible VARR record (the authoritative source) and checks whether it also "
+        "appears in PubTracker. For matched records the VARR date is the published date and decides the "
         "fiscal period; PubTracker's dates are shown only for audit. Matching is by title only (PubTracker has "
         "no DOI or PMID). Sidebar filters do not apply to this tab."
     )
@@ -659,13 +659,13 @@ def render_dimensions_to_pubtracker(dataset: DashboardDataset) -> None:
     excluded = pt_rows[pt_rows["Status"].eq("Matched but excluded")]
 
     row1 = st.columns(4)
-    row1[0].metric(f"Eligible Dimensions ({period})", f"{len(results):,}")
+    row1[0].metric(f"Eligible VARR ({period})", f"{len(results):,}")
     row1[1].metric("Found in PubTracker", f"{int(found.sum()):,}", f"{exact:,} exact / {fuzzy_count:,} fuzzy", delta_color="off")
     row1[2].metric(NOT_IN_PUBTRACKER, f"{int((~found).sum()):,}")
     row1[3].metric("Overall submission rate", f"{found.mean() * 100:.1f}%" if len(results) else "N/A")
     row2 = st.columns(4)
     row2[0].metric("PubTracker publication rows", f"{len(pt_rows):,}")
-    row2[1].metric("Matched to eligible Dimensions", f"{int(pt_rows['Status'].eq('Matched (eligible)').sum()):,}")
+    row2[1].metric("Matched to eligible VARR records", f"{int(pt_rows['Status'].eq('Matched (eligible)').sum()):,}")
     row2[2].metric("Matched but excluded", f"{len(excluded):,}")
     row2[3].metric("PubTracker exceptions", f"{len(exceptions):,}")
     st.caption(
@@ -674,11 +674,11 @@ def render_dimensions_to_pubtracker(dataset: DashboardDataset) -> None:
         f"{stats['excluded_undated_or_year_only']:,} with a year-only or missing date (never replaced by PubTracker's date), "
         f"{stats['excluded_out_of_range']:,} outside {start:%Y-%m-%d} to {end:%Y-%m-%d}. "
         f"Eligible {len(results):,} = found {int(found.sum()):,} + not in PubTracker {int((~found).sum()):,}. "
-        "Exceptions are PubTracker rows with no match anywhere in the prepared Dimensions set; rows matching an "
-        "excluded Dimensions record are listed separately. A record with several facilities counts toward each."
+        "Exceptions are PubTracker rows with no match anywhere in the prepared VARR set; rows matching an "
+        "excluded VARR record are listed separately. A record with several facilities counts toward each."
     )
     if scoped.empty:
-        st.info("No eligible Dimensions records fall in the selected period.")
+        st.info("No eligible VARR records fall in the selected period.")
         return
 
     left, right = st.columns([1.6, 1])
@@ -692,7 +692,7 @@ def render_dimensions_to_pubtracker(dataset: DashboardDataset) -> None:
         st.download_button("Download facility rates", _csv(rates), file_name="dimensions_to_pubtracker_facility_rates.csv", mime="text/csv", key="d2p_dl_rates")
     with right:
         st.subheader("Submission rate by fiscal quarter")
-        st.caption("Quarter assigned by the Dimensions date.")
+        st.caption("Quarter assigned by the VARR date.")
         quarters = quarter_rates(results, scoped)
         st.dataframe(quarters, use_container_width=True, hide_index=True)
         bar_chart(quarters, "Fiscal Period", "Submission Rate %")
@@ -708,7 +708,7 @@ def render_dimensions_to_pubtracker(dataset: DashboardDataset) -> None:
     is_missing = scoped["Publication ID"].isin(missing_ids)
     not_found = scoped[is_missing]
     facility_missing = _format_dates(scoped[is_missing & in_facility][columns], ["Canonical Date"])
-    st.caption(f"{len(facility_missing):,} eligible Dimensions records for this facility were not found in PubTracker.")
+    st.caption(f"{len(facility_missing):,} eligible VARR records for this facility were not found in PubTracker.")
     st.dataframe(
         facility_missing, use_container_width=True, hide_index=True, height=380,
         column_config={"DOI Link": st.column_config.LinkColumn("DOI"), "PubMed Link": st.column_config.LinkColumn("PubMed")},
@@ -724,7 +724,7 @@ def render_dimensions_to_pubtracker(dataset: DashboardDataset) -> None:
         file_name="dimensions_not_in_pubtracker.csv", mime="text/csv", key="d2p_dl_all_missing",
     )
 
-    st.subheader("Matched records (Dimensions date replaces PubTracker date)")
+    st.subheader("Matched records (VARR date replaces PubTracker date)")
     matched = _format_dates(
         matched_records_table(results, scoped, pubtracker, pub_facilities),
         ["Dimensions Date", "PubTracker Date Created", "PubTracker Publication Date"],
@@ -742,21 +742,21 @@ def render_dimensions_to_pubtracker(dataset: DashboardDataset) -> None:
         st.dataframe(fuzzy.sort_values("Match Score"), use_container_width=True, hide_index=True, height=360)
 
     pt_columns = ["Record ID", "Title", "Date Created", "Publication Date", "POC Medical Center"]
-    with st.expander(f"PubTracker exceptions: no Dimensions match ({len(exceptions):,})"):
+    with st.expander(f"PubTracker exceptions: no VARR match ({len(exceptions):,})"):
         coverage_start, coverage_end = publications["Canonical Date"].min(), publications["Canonical Date"].max()
         pt_date = exceptions["Publication Date"].fillna(exceptions["Date Created"])
-        exceptions = exceptions.assign(**{"PubTracker Date In Dimensions Coverage": pt_date.between(coverage_start, coverage_end)})
-        inside = int(exceptions["PubTracker Date In Dimensions Coverage"].sum())
+        exceptions = exceptions.assign(**{"PubTracker Date In VARR Coverage": pt_date.between(coverage_start, coverage_end)})
+        inside = int(exceptions["PubTracker Date In VARR Coverage"].sum())
         st.caption(
-            f"The Dimensions file covers {coverage_start:%Y-%m-%d} to {coverage_end:%Y-%m-%d}. {len(exceptions) - inside:,} exceptions "
+            f"The VARR file covers {coverage_start:%Y-%m-%d} to {coverage_end:%Y-%m-%d}. {len(exceptions) - inside:,} exceptions "
             f"have a PubTracker date outside that window and cannot match; {inside:,} fall inside it and need review."
         )
         exception_table = _format_dates(
-            exceptions[pt_columns + ["PubTracker Date In Dimensions Coverage"]], ["Date Created", "Publication Date"]
+            exceptions[pt_columns + ["PubTracker Date In VARR Coverage"]], ["Date Created", "Publication Date"]
         )
         st.dataframe(exception_table, use_container_width=True, hide_index=True, height=360)
         st.download_button("Download exceptions", _csv(exception_table), file_name="pubtracker_exceptions.csv", mime="text/csv", key="d2p_dl_exceptions")
-    with st.expander(f"PubTracker rows matched to an excluded Dimensions record ({len(excluded):,})"):
+    with st.expander(f"PubTracker rows matched to an excluded VARR record ({len(excluded):,})"):
         excluded_table = _format_dates(
             excluded[pt_columns + ["Dimensions Publication ID", "Match Type", "Match Score", "Exclusion Reason"]],
             ["Date Created", "Publication Date"],
@@ -770,10 +770,10 @@ def render_dimensions_to_pubtracker(dataset: DashboardDataset) -> None:
 
 
 def render_not_in_pubtracker_simple(dataset: DashboardDataset) -> None:
-    st.subheader("Dimensions publications not in PubTracker")
+    st.subheader("VARR publications not in PubTracker")
     st.caption(
-        "Journal publications in Dimensions with an exact publication date in the chosen period that were not "
-        "found in PubTracker (matched by title). Sorted by the Dimensions publication date; PubTracker's "
+        "Journal publications in VARR with an exact publication date in the chosen period that were not "
+        "found in PubTracker (matched by title). Sorted by the VARR publication date; PubTracker's "
         "submission and publication dates are not used. A publication linked to several facilities is listed under each."
     )
     missing_files = [path for path in PUBTRACKER_PATHS if not path.exists()]
@@ -790,7 +790,7 @@ def render_not_in_pubtracker_simple(dataset: DashboardDataset) -> None:
     start, end = options[period]
     scoped, _ = filter_fiscal_year(dataset.publications, start, end + pd.Timedelta(days=1) - pd.Timedelta(seconds=1))
     if scoped.empty:
-        st.info("No eligible Dimensions publications fall in the selected period.")
+        st.info("No eligible VARR publications fall in the selected period.")
         return
     # Same key as Build 01 so both tabs share one cached match.
     results = cached_match(90.0, f"{DATA_PATH.stat().st_mtime}|{pt_mtimes}|d2p|{period}", scoped, pub_facilities, pubtracker)
@@ -798,19 +798,19 @@ def render_not_in_pubtracker_simple(dataset: DashboardDataset) -> None:
     entered = len(results) - not_found
 
     cols = st.columns(4)
-    cols[0].metric(f"Dimensions publications ({period})", f"{len(results):,}")
+    cols[0].metric(f"VARR publications ({period})", f"{len(results):,}")
     cols[1].metric("Entered in PubTracker", f"{entered:,}")
     cols[2].metric("Not in PubTracker", f"{not_found:,}")
-    cols[3].metric("Compliance %", f"{entered / len(results) * 100:.1f}%", help="Entered in PubTracker ÷ Dimensions publications.")
+    cols[3].metric("Compliance %", f"{entered / len(results) * 100:.1f}%", help="Entered in PubTracker ÷ VARR publications.")
 
     listing = not_in_pubtracker_by_facility(results, scoped, pub_facilities)
     entered_listing = records_by_facility(results, scoped, pub_facilities, in_pubtracker=True)
     summary = facility_rates(results, pub_facilities).rename(columns={
-        "Dimensions Records": "Dimensions publications",
+        "Dimensions Records": "VARR publications",
         "In PubTracker": "Entered in PubTracker",
         "Missing": "Not in PubTracker",
         "Submission Rate %": "Compliance %",
-    })[["Facility", "Not in PubTracker", "Entered in PubTracker", "Dimensions publications", "Compliance %"]]
+    })[["Facility", "Not in PubTracker", "Entered in PubTracker", "VARR publications", "Compliance %"]]
 
     st.subheader("Compliance by facility")
     st.caption("Click one or more facilities to drill into their publications below.")
@@ -826,10 +826,10 @@ def render_not_in_pubtracker_simple(dataset: DashboardDataset) -> None:
 
     st.subheader("Publication drill-down")
     st.caption(
-        "Each row is one Dimensions publication at one facility, so a multi-facility publication appears once per "
-        "facility. Dates and fiscal quarters come from Dimensions. Funding columns come from Dimensions: "
+        "Each row is one VARR publication at one facility, so a multi-facility publication appears once per "
+        "facility. Dates and fiscal quarters come from VARR. Funding columns come from VARR: "
         "**VA Grant Codes** and **ORD Portfolio** are VA award prefixes (CX, BX, RX, HX, etc.) found in the funding text, "
-        "**Funders** and **Grant Numbers** are the funders and awards Dimensions lists. Blank means Dimensions has none. "
+        "**Funders** and **Grant Numbers** are the funders and awards VARR lists. Blank means VARR has none. "
         "Click a row to see its full details."
     )
     clicked = summary.iloc[facility_event.selection.rows]["Facility"].tolist() if facility_event.selection.rows else []
@@ -889,7 +889,7 @@ def _render_facility_records(frame: pd.DataFrame, key: str, file_name: str, pub_
     ord_funded = frame.drop_duplicates("Publication ID")["ORD Funded"].sum()
     st.caption(
         f"{unique:,} publications ({len(frame):,} facility rows); {ord_funded:,} with VA/ORD grant evidence. "
-        "Newest Dimensions publication date first."
+        "Newest VARR publication date first."
     )
     shown = _format_dates(frame, ["Dimensions Date"])
     event = st.dataframe(
@@ -909,7 +909,7 @@ def _render_facility_records(frame: pd.DataFrame, key: str, file_name: str, pub_
         st.markdown(f"**{record['Title']}**")
         left, right = st.columns(2)
         left.markdown(
-            f"**Dimensions date:** {record['Dimensions Date']} ({record['Fiscal Period']})  \n"
+            f"**VARR date:** {record['Dimensions Date']} ({record['Fiscal Period']})  \n"
             f"**Journal:** {record['Journal'] or '-'}  \n"
             f"**Document type:** {record['Document Type'] or '-'}  \n"
             f"**All facilities:** {'; '.join(sorted(pub_facilities.get(record['Publication ID'], ()))) or UNATTRIBUTED}"
@@ -932,13 +932,13 @@ def _render_facility_records(frame: pd.DataFrame, key: str, file_name: str, pub_
 
 
 if not DATA_PATH.exists():
-    st.error("The merged Dimensions file is missing. Run run_dimensions_export.bat first.")
+    st.error(f"The VARR baseline file is missing. Run export_varr_baseline.py first to create {DATA_PATH.name}.")
     st.stop()
 
 try:
     dataset = cached_dataset(str(DATA_PATH), DATA_PATH.stat().st_mtime)
 except Exception as error:
-    st.error(f"Could not prepare the Dimensions dashboard: {error}")
+    st.error(f"Could not prepare the VARR dashboard: {error}")
     st.stop()
 
 filtered_publications, filtered_matches = render_filters(dataset)

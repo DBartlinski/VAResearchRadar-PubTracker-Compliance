@@ -1,7 +1,7 @@
 'use strict';
 
-// Dimensions-PubTracker compliance section. Data comes from data/pubtracker_gap.json
-// (built by build_static_dashboard_data.py): Dimensions FY26 records with their best PubTracker
+// VARR-PubTracker compliance section. Data comes from data/pubtracker_gap.json
+// (built by build_static_dashboard_data.py): VARR FY26 records with their best PubTracker
 // title-match score, so any slider threshold can be applied here without PubTracker titles.
 (function () {
   const REC = { ID: 0, DATE: 1, TITLE: 2, JOURNAL: 3, DOI: 4, PMID: 5, FACS: 6, SCORE: 7 };

@@ -27,12 +27,12 @@ What this project is:
 
     - The COMPLIANCE REPORT (app.py / docs/index.html) answers: "Did the
       VAMC/investigator submit this publication to PubTracker as required?"
-      It compares PubTracker submissions against Dimensions publications,
+      It compares PubTracker submissions against VARR publications,
       per VAMC, per fiscal quarter.
 
     - The PUBLICATIONS DASHBOARD (dashboard.py / docs/dashboard.html) answers:
       "What does VA-affiliated research output actually look like?" It is an
-      exploration tool over the full Dimensions export: records, facilities,
+      exploration tool over the full VARR baseline: records, facilities,
       citations, and (new) an estimate of which VA Office of Research and
       Development (ORD) portfolio each publication is associated with.
 
@@ -47,11 +47,11 @@ What this project is:
 Why the ORD portfolio piece was added:
   Leadership wanted to know which VA ORD research portfolio (e.g., Health
   Systems Research, Rehabilitation R&D, Suicide Prevention) each publication
-  falls under. Dimensions does not carry an ORD field, and PubTracker only
+  falls under. VARR does not carry an ORD field, and PubTracker only
   has this information for the subset of publications VA staff manually
   submitted. To get broader coverage, an automated text-based estimator was
   built (see Section 8) that infers ORD portfolio from VA grant award
-  numbers and topic keywords already present in the Dimensions export.
+  numbers and topic keywords already present in the VARR baseline.
 
 Who this is for:
   VA research office staff and leadership who need a directional view of
@@ -65,24 +65,23 @@ Who this is for:
 This section documents the actual build sequence so future maintainers
 understand why things are structured the way they are.
 
-Step 1 - Data acquisition (pre-existing, reused as-is)
-  dimensions_batch_export.py automates a Playwright browser session against
-  va.dimensions.ai to export every publication under the Veterans Health
-  Administration research-organization filter. Dimensions caps every export
-  job at 500 records and truncates silently past that, so the exporter must
-  partition the full result set into disjoint batches (by publication_type,
-  document_type, open_access_status, and research_org peeling) that are each
-  <=500 records, submit them one at a time, download the resulting CSVs, and
-  merge + deduplicate by Publication ID. A verified 2026-09-15 run produced
-  27,283 VA-scoped publications (2025+2026) across 92 batches with zero
-  duplicates after merge, then a fiscal-year window filter was applied to
-  produce the "filtered_2025-10-01_to_2026-09-30.csv" file (17,000 records)
-  that the dashboard currently reads.
+Step 1 - Data acquisition
+  The baseline now comes from the VA Research Radar (VARR, the vadaily.db
+  database), not from Dimensions. export_varr_baseline.py reads vadaily.db
+  and writes data/varr_baseline_FY<yy>.csv in the column schema the
+  downstream processors already expect (the legacy Dimensions column names
+  are kept so nothing downstream had to change). Publications are placed in
+  the fiscal year by print/issue date first, then online date; because
+  vadaily stores the earliest (online) date, print dates are looked up from
+  Crossref by DOI (cached in data/crossref_print_dates.json), with PubMed
+  issue dates (data/pubmed_issue_dates.json) filling gaps. The earlier
+  Dimensions batch-export tooling (Playwright automation and its launcher,
+  instructions, and validator) was retired and deleted.
 
 Step 2 - Dashboard data preparation (processors/dashboard_data.py)
-  Built to take the raw Dimensions export and turn it into an analysis-ready
+  Built to take the raw VARR baseline and turn it into an analysis-ready
   table:
-    - Parses/repairs the Dimensions CSV export format (metadata header rows,
+    - Parses the baseline CSV (legacy Dimensions-style export format,
       BOM handling) via processors/dimensions_processor.py.
     - Derives a single "Canonical Date" per publication by trying print date,
       then online date, then a general date field, and records which
@@ -153,21 +152,18 @@ Step 6 - Usability fixes and iteration
 3. SYSTEM ARCHITECTURE AND DATA PIPELINE
 --------------------------------------------------------------------------------
 
-  [Dimensions.ai website]
-         |  (dimensions_batch_export.py - Playwright automation)
+  [VA Research Radar: vadaily.db]
+         |  (export_varr_baseline.py; Crossref/PubMed print-date lookups)
          v
-  output/dimensions_va_2025_2026/*.csv  (raw batch exports, merged + deduped)
-         |
-         v
-  dimensions_va_2025_2026_filtered_2025-10-01_to_2026-09-30.csv
-  (fiscal-year-window subset; this is the file both dashboards read)
+  data/varr_baseline_FY<yy>.csv  (e.g. data/varr_baseline_FY26.csv;
+  fiscal-year-window baseline; this is the file both dashboards read)
          |
          |  processors/dimensions_processor.py::read_dimensions_df()
-         |  (strips Dimensions metadata header, handles BOM)
+         |  (legacy reader name; handles BOM and any metadata header)
          v
   processors/dashboard_data.py::load_dashboard_dataset()
          |  - prepare_publications(): canonical dates, fiscal periods,
-         |    SOP-eligibility flag, open-access flag, DOI/PubMed/Dimensions
+         |    SOP-eligibility flag, open-access flag, DOI/PubMed/source
          |    links
          |  - build_facility_matches(): name-match evidence vs. VAMC
          |    reference list
@@ -192,13 +188,14 @@ Step 6 - Usability fixes and iteration
 --------------------------------------------------------------------------------
 
 Data acquisition
-  dimensions_batch_export.py   Playwright automation that exports the full
-                                VA-scoped Dimensions publication set.
-  run_dimensions_export.bat    One-click launcher for the above.
-  DIMENSIONS_EXPORT.md         Operating instructions for the exporter.
+  export_varr_baseline.py      Reads the VA Research Radar database
+                                (vadaily.db) and writes
+                                data/varr_baseline_FY<yy>.csv.
+  data/varr_baseline_FY<yy>.csv  The baseline both dashboards read.
 
 Data processing (shared library, importable by both dashboards)
-  processors/dimensions_processor.py   Reads/repairs raw Dimensions CSV.
+  processors/dimensions_processor.py   Reads the baseline CSV (legacy module
+                                        name, kept for compatibility).
   processors/dashboard_data.py         Builds the analysis-ready dataset:
                                         dates, fiscal periods, SOP flags,
                                         facility matches.
@@ -237,27 +234,24 @@ Standalone / QA scripts
   tag_ord_portfolios.py         Runs ORD tagging in isolation and prints a
                                  coverage report (useful without opening a
                                  dashboard).
-  validate_dimensions_csv.py    Ad hoc validation of a Dimensions export
-                                 (date range, duplicate IDs, null checks).
 
 --------------------------------------------------------------------------------
 5. HOW TO REFRESH THE DATA (STEP BY STEP)
 --------------------------------------------------------------------------------
 
-Full refresh (new Dimensions export):
-  1. Run run_dimensions_export.bat. A visible Chromium window opens; log in
-     to Dimensions when prompted. The tool partitions, submits, downloads,
-     validates, and merges automatically. This can take a while for large
-     result sets (dozens of export jobs).
-  2. Confirm the output under output/dimensions_va_2025_2026/ (or
-     output/dimensions_batches/ for the original run) looks correct --
-     check the printed record counts match Dimensions' own totals.
-  3. If a fiscal-year window filter is needed, produce (or update) the
-     "..._filtered_<start>_to_<end>.csv" file referenced by both
-     dashboards (see DATA_PATH constants below).
-  4. Update DATA_PATH in dashboard.py and SOURCE_CSV in
-     build_static_dashboard_data.py and tag_ord_portfolios.py if the
-     filename changed.
+Full refresh (new VARR baseline):
+  1. Run: python export_varr_baseline.py --db "<path>\vadaily.db"
+     This writes data/varr_baseline_FY<yy>.csv for the configured fiscal
+     year (see fiscal_year.py). The first run for a new fiscal year looks up
+     print dates from Crossref by DOI, so it can take a while; results are
+     cached in data/crossref_print_dates.json and
+     data/pubmed_issue_dates.json and reused on later runs.
+  2. Confirm the printed record counts look reasonable. The vadaily database
+     must cover papers that went online up to about nine months before the
+     fiscal year starts.
+  3. dashboard.py, build_static_dashboard_data.py and tag_ord_portfolios.py
+     all take their source path from BASELINE_CSV in fiscal_year.py, so no
+     path edits are needed when the fiscal year changes there.
 
 Refresh the Streamlit dashboard:
   - Nothing else to do. dashboard.py reads the CSV directly and re-runs the
@@ -294,11 +288,11 @@ Overview tab
   Mapped to a VAMC       Records with >=1 name-based facility match. Evidence
                          for review, not a confirmed assignment.
   Unmatched              Records with no facility match.
-  Open access             Share of records Dimensions marks as freely
+  Open access             Share of records VARR marks as freely
                          available (Gold/Green/Hybrid/Bronze vs. Closed).
   VA fiscal-year trend    Publication count per VA fiscal year, based on the
                          canonical publication date.
-  Document types          Top 10 Dimensions document types.
+  Document types          Top 10 VARR document types.
   Publications by ORD portfolio   Combined view of Broad Portfolio and
                          Actively Managed Portfolio counts, color-coded.
                          Bars do not sum to the publication count because a
@@ -311,7 +305,7 @@ Overview tab
                          boundary and are marked "Unavailable").
 
 Records tab
-  One row per filtered publication, with links out to DOI/PubMed/Dimensions.
+  One row per filtered publication, with links out to DOI/PubMed/VARR source.
   The CSV download exports exactly the filtered rows shown, including ORD
   tags, for use outside the dashboard.
 
@@ -352,8 +346,8 @@ ORD Portfolios tab (the most important section to read carefully)
   numbers only as a directional topic-volume signal.
 
 Research Impact tab
-  All values are computed by Dimensions, not locally, and reflect
-  Dimensions' data as of the export date, not real time.
+  All values are provided by VARR, not computed locally, and reflect
+  VARR's data as of the export date, not real time.
   Median citations   Middle value of "Times cited"; median (not mean) is
                      used because a few highly-cited papers would otherwise
                      skew an average.
@@ -432,11 +426,12 @@ How tagging works (processors/ord_portfolio.py)
       all.
 
 Why coverage is low and that is expected
-  Verified 2026-09-15 against the 17,000-record FY26 filtered export:
+  Verified 2026-09-15 against the 17,000-record FY26 filtered baseline
+  (the earlier Dimensions-based export):
     - 14.4% (2,443) have Broad Portfolio evidence.
     - 7.8% (1,334) match an Actively Managed Portfolio keyword.
     - 79.7% have no detectable ORD signal at all.
-  This is expected, not a bug: most records in the Dimensions VA subset
+  This is expected, not a bug: most records in the VARR VA subset
   reflect publications with a VA-affiliated co-author, not VA-funded
   research. Only the subset that explicitly cites a VA grant or an ORD
   service name in its funding/acknowledgement text can be tagged.
@@ -451,13 +446,13 @@ What this is NOT
 9. KNOWN LIMITATIONS AND DISCLAIMERS
 --------------------------------------------------------------------------------
 
-  - Third-party data source: All publication data originates from
-    Dimensions, a commercial bibliometric database, not from an internal VA
-    system. Coverage, indexing lag, and metadata quality are controlled by
-    Dimensions, not by this project.
-  - Point-in-time snapshot: The dashboard reflects Dimensions' data as of
+  - Data source: All publication data originates from the VA Research
+    Radar (VARR, vadaily.db), enriched with Crossref and PubMed date
+    lookups. Coverage, indexing lag, and metadata quality are controlled by
+    those upstream sources, not by this project.
+  - Point-in-time snapshot: The dashboard reflects VARR's data as of
     the last export date, not real time. Citation counts, RCR, and FCR will
-    change as Dimensions re-indexes.
+    change as VARR is refreshed.
   - SOP exclusions by default: Conference abstracts and correction/errata
     records are excluded from default views per SOP; a sidebar/toggle
     control can restore them for review.
@@ -470,10 +465,10 @@ What this is NOT
     but still text-derived, not verified against an authoritative funding
     system. Actively Managed Portfolio tags are lower confidence (topic
     keywords only) and do not imply VA funding.
-  - No date-window filtering inside Dimensions' own UI is trusted by the
-    compliance tool (a related but separate tool in this repository) --
-    users of that tool are responsible for pre-filtering Dimensions to the
-    correct quarter before export, per its own SOP document.
+  - Date-window filtering: the compliance tool (a related but separate tool
+    in this repository) does not trust any date-window filtering done
+    upstream -- users of that tool are responsible for pre-filtering the
+    VARR data to the correct quarter, per its own SOP document.
   - Multi-tag / multi-facility publications: A single publication can carry
     more than one ORD tag and/or match more than one facility. Any chart or
     metric that counts "publications per category" will not sum to the
@@ -484,10 +479,9 @@ What this is NOT
 10. TROUBLESHOOTING
 --------------------------------------------------------------------------------
 
-Streamlit dashboard shows "The merged Dimensions file is missing"
-  Check that DATA_PATH in dashboard.py points to a CSV file that actually
-  exists (run_dimensions_export.bat or the batch merge step must have been
-  run first).
+Streamlit dashboard shows a missing-baseline error
+  Check that data/varr_baseline_FY<yy>.csv (BASELINE_CSV in fiscal_year.py)
+  exists; run export_varr_baseline.py first if it does not.
 
 Static dashboard shows "Could not load dashboard data"
   The page failed to fetch docs/data/publications.json or
@@ -521,15 +515,14 @@ Charts look broken or fail to resize (static dashboard only)
 11. CHANGE LOG
 --------------------------------------------------------------------------------
 
-2026-09-14   Initial Dimensions batch export automation (dimensions_batch_export.py)
-             validated end to end: 48 year batches, 4,061 source rows, 0 duplicates.
-             Streamlit dashboard.py built (Overview, Records, Facilities, Research
-             impact tabs) against the resulting dimensions_merged.csv.
+2026-09-14   Initial Dimensions batch export automation validated and the Streamlit
+             dashboard.py built (Overview, Records, Facilities, Research impact
+             tabs). That exporter and its helper files have since been removed.
 
 2026-09-15   Verified ORD's "Broad Portfolio" naming and 6 "Actively Managed
              Portfolios" against research.va.gov. Built processors/ord_portfolio.py
-             and tag_ord_portfolios.py. Verified VA-scoped export scaled to 27,283
-             publications (2025+2026) across 92 batches with exact reconciliation.
+             and tag_ord_portfolios.py. Verified the then-current export scaled to
+             27,283 publications (2025+2026) with exact reconciliation.
              Wired ORD tagging into processors/dashboard_data.py automatically.
              Added an "ORD Portfolios" tab and related sidebar filters to
              dashboard.py; switched its data source to the FY26 filtered export
@@ -543,7 +536,13 @@ Charts look broken or fail to resize (static dashboard only)
              resize-instability issue across all charts. Added the disclaimer
              banner and per-tab/per-metric explainer panels described in
              Section 6, including a new "Publications by ORD portfolio"
-             combined chart on the Overview tab.
+             combined "Publications by ORD portfolio" chart on the Overview tab.
+
+(later)      Baseline switched from the Dimensions export to the VA Research
+             Radar (VARR, vadaily.db) via export_varr_baseline.py, which writes
+             data/varr_baseline_FY<yy>.csv. The Dimensions batch-export tooling
+             (dimensions_batch_export.py, run_dimensions_export.bat,
+             DIMENSIONS_EXPORT.md, validate_dimensions_csv.py) was deleted.
 
 ================================================================================
 END OF DOCUMENT

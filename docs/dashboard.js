@@ -234,7 +234,7 @@ function renderOverview() {
     metricCard('Mapped to a VAMC', matchedCount.toLocaleString()),
     metricCard('Unmatched', (total - matchedCount).toLocaleString()),
     metricCard('Open access', `${openAccessRate.toFixed(0)}%`),
-    metricCard('Total ORD-funded (Dimensions + PubTracker)', '\u2026', 'Loading\u2026', 'metricCombinedUnique'),
+    metricCard('Total ORD-funded (VARR + PubTracker)', '\u2026', 'Loading\u2026', 'metricCombinedUnique'),
   ].join('');
   updateCombinedUniqueMetric();
 
@@ -267,7 +267,7 @@ async function updateCombinedUniqueMetric() {
     deltaEl.textContent = 'PubTracker data unavailable';
     return;
   }
-  // Only Dimensions records with confirmed ORD funding evidence count from the Dimensions side;
+  // Only VARR records with confirmed ORD funding evidence count from the VARR side;
   // every PubTracker submission counts as-is (deduplicated by normalized title against that set).
   const dimFundedTitles = new Set(
     filtered.filter(p => p.hasOrdEvidence).map(p => normalizeTitle(p.title)).filter(Boolean)
@@ -276,7 +276,7 @@ async function updateCombinedUniqueMetric() {
   const combinedTitles = new Set([...dimFundedTitles, ...ptTitles]);
   const ptOnlyCount = combinedTitles.size - dimFundedTitles.size;
   valueEl.textContent = combinedTitles.size.toLocaleString();
-  deltaEl.textContent = `${dimFundedTitles.size.toLocaleString()} Dimensions-funded + ${ptOnlyCount.toLocaleString()} from PubTracker`;
+  deltaEl.textContent = `${dimFundedTitles.size.toLocaleString()} VARR-funded + ${ptOnlyCount.toLocaleString()} from PubTracker`;
 }
 
 function renderOverviewPortfolioChart() {
@@ -367,7 +367,7 @@ function downloadFilteredCsv() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `dimensions_filtered_${filtered.length}.csv`;
+  a.download = `varr_filtered_${filtered.length}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -515,8 +515,8 @@ function renderOrdFacilityGapReport(ordFundedRows) {
     <div class="section-card mt-3">
       <h6 class="mb-2">ORD funding reporting gaps by facility</h6>
       <p class="caption-note">
-        "ORD-funded" here means a Dimensions publication with confirmed funding-text evidence OR a title match to a
-        PubTracker submission (PubTracker submissions are ORD-funded by definition) — most Dimensions records are
+        "ORD-funded" here means a VARR publication with confirmed funding-text evidence OR a title match to a
+        PubTracker submission (PubTracker submissions are ORD-funded by definition) — most VARR records are
         neither and are excluded from this report entirely. Of those ORD-funded records,
         <strong>${missingCount.toLocaleString()} of ${total.toLocaleString()}</strong> were NOT found (by title match) in the
         PubTracker submission export — meaning that facility likely did not report those publications to PubTracker.
@@ -561,9 +561,9 @@ async function updatePubtrackerCrossref() {
     return;
   }
 
-  // Primary report: an ORD-funded Dimensions publication is one with confirmed funding-text
+  // Primary report: an ORD-funded VARR publication is one with confirmed funding-text
   // evidence OR one that title-matches a PubTracker submission (PubTracker submissions are
-  // ORD-funded by definition) - most Dimensions records are neither and are excluded entirely.
+  // ORD-funded by definition) - most VARR records are neither and are excluded entirely.
   const ordFundedRows = filtered
     .map(p => ({ pub: p, foundInPT: lookup.has(normalizeTitle(p.title)) }))
     .filter(row => row.pub.hasOrdEvidence || row.foundInPT);

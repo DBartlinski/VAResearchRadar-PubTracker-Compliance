@@ -1,4 +1,4 @@
-"""Combine multiple Dimensions batch-export merges (2016-2019, 2020-2024, FY24-25, ...)
+"""Combine multiple VARR baseline merges (2016-2019, 2020-2024, FY24-25, ...)
 into a single deduplicated dataset for the cross-batch analysis dashboard.
 
 Reuses the enrichment pipeline from `processors/dashboard_data.py` (fiscal period
@@ -8,7 +8,7 @@ combined dashboard stays consistent with the single-export dashboard, and adds:
 - ``Source Batches``: which of the input batch exports contained this Publication ID
   (a publication can appear in more than one batch when year ranges overlap; it is
   de-duplicated to a single row but keeps a record of every batch it was seen in).
-- ``Is Preprint``: True when Dimensions' own ``Publication Type`` is "Preprint".
+- ``Is Preprint``: True when VARR's own ``Publication Type`` is "Preprint".
 """
 from __future__ import annotations
 

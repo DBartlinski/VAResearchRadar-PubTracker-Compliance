@@ -9,7 +9,7 @@ EXCLUDED_DOC_TYPES = {'conference abstract', 'correction erratum'}
 
 def _parse_pub_date(date_str):
     """
-    Parse a Dimensions publication date string.
+    Parse a VARR publication date string.
     Handles YYYY-MM-DD, YYYY-MM, YYYY, MM/DD/YYYY, and DD/MM/YYYY formats.
     Returns a pandas Timestamp or NaT.
     """
@@ -68,9 +68,9 @@ def read_dimensions_df(raw_bytes):
 
 def process_dimensions(df):
     """
-    Process a Dimensions DataFrame (already read with header rows skipped).
+    Process a VARR DataFrame (already read with header rows skipped).
 
-    Per the SOP the user pre-filters the Dimensions export to the quarter of
+    Per the SOP the user pre-filters the VARR export to the quarter of
     interest before uploading, so this function does NOT filter by date.
     It only excludes the disallowed document types and returns a flat list of
     (publication_id, [org_names]) tuples for every remaining row.

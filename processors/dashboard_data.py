@@ -68,11 +68,11 @@ def derive_publication_date(row: pd.Series) -> tuple[pd.Timestamp | pd.NaT, str 
 def prepare_publications(frame: pd.DataFrame) -> pd.DataFrame:
     missing = sorted(REQUIRED_COLUMNS - set(frame.columns))
     if missing:
-        raise ValueError(f"Dimensions data is missing required columns: {', '.join(missing)}")
+        raise ValueError(f"VARR data is missing required columns: {', '.join(missing)}")
     if frame["Publication ID"].isna().any() or frame["Publication ID"].astype(str).str.strip().eq("").any():
-        raise ValueError("Dimensions data contains a blank Publication ID.")
+        raise ValueError("VARR data contains a blank Publication ID.")
     if frame["Publication ID"].duplicated().any():
-        raise ValueError("Dimensions data contains duplicate Publication IDs.")
+        raise ValueError("VARR data contains duplicate Publication IDs.")
 
     result = frame.copy()
     result["Publication ID"] = result["Publication ID"].astype(str).str.strip()

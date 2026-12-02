@@ -88,7 +88,7 @@
   <div class="container-fluid px-4 d-flex justify-content-between align-items-center flex-wrap">
     <div>
       <h1>📚 VA Publications Dashboard</h1>
-      <p class="mb-0">Dimensions publication records, facility attribution, and ORD portfolio estimates — all processing happens locally in your browser.</p>
+      <p class="mb-0">VARR publication records, facility attribution, and ORD portfolio estimates — all processing happens locally in your browser.</p>
     </div>
     <a href="./index.html" class="btn btn-outline-light btn-sm">Compliance Report Tool →</a>
   </div>
@@ -100,10 +100,10 @@
 
   <div id="dashboardRoot" class="d-none">
     <div class="disclaimer-card">
-      <strong>About this data:</strong> Records are exported from <a href="https://va.dimensions.ai/discover/publication" target="_blank" rel="noopener">Dimensions</a> (third-party bibliometric database), filtered to the
+      <strong>About this data:</strong> Records come from the VA Research Radar (VARR), filtered to the
       current VA fiscal year and VA-affiliated orgs. Conference abstracts/corrections are excluded by default. Facility matches
       are name-based text evidence, not authoritative. ORD portfolio tags are inferred estimates, not official VA data.
-      Citation/RCR/FCR reflect Dimensions' data as of export time. Treat all figures as directional, for internal review only.
+      Citation/RCR/FCR reflect VARR's data as of export time. Treat all figures as directional, for internal review only.
     </div>
 
     <!-- Filters -->
@@ -158,13 +158,13 @@
           <dt class="col-sm-3">Publications</dt><dd class="col-sm-9">Total records passing the current filters (fiscal year, facility, portfolio, search, SOP-eligibility).</dd>
           <dt class="col-sm-3">Mapped to a VAMC</dt><dd class="col-sm-9">Publications with at least one name-based facility match (see Facilities tab). A match is evidence for review, not a confirmed assignment.</dd>
           <dt class="col-sm-3">Unmatched</dt><dd class="col-sm-9">Publications with no facility match — either the org name didn't resemble any VAMC in our reference list, or the record isn't tied to a specific local facility.</dd>
-          <dt class="col-sm-3">Open access</dt><dd class="col-sm-9">Share of publications Dimensions marks as freely available (Gold, Green, Hybrid, or Bronze), as opposed to paywalled ("Closed").</dd>
-          <dt class="col-sm-3">Total ORD-funded (Dimensions + PubTracker)</dt><dd class="col-sm-9">Deduplicated count of ORD-funded publications from two sources: Dimensions records under the current filters with confirmed ORD funding evidence (see ORD Portfolios tab), plus every PubTracker submission (matched by normalized title so overlapping records aren't double-counted). PubTracker is a partial, user-submitted dataset — its submissions are not independently funding-verified here — so this is a combined estimate, not an authoritative total.</dd>
+          <dt class="col-sm-3">Open access</dt><dd class="col-sm-9">Share of publications VARR marks as freely available (Gold, Green, Hybrid, or Bronze), as opposed to paywalled ("Closed").</dd>
+          <dt class="col-sm-3">Total ORD-funded (VARR + PubTracker)</dt><dd class="col-sm-9">Deduplicated count of ORD-funded publications from two sources: VARR records under the current filters with confirmed ORD funding evidence (see ORD Portfolios tab), plus every PubTracker submission (matched by normalized title so overlapping records aren't double-counted). PubTracker is a partial, user-submitted dataset — its submissions are not independently funding-verified here — so this is a combined estimate, not an authoritative total.</dd>
         </dl>
       </details>
       <div class="row g-3">
         <div class="col-md-7"><div class="section-card"><div class="d-flex justify-content-between align-items-center"><h6 class="mb-0">VA fiscal-year trend</h6><button class="btn btn-sm btn-outline-secondary chart-download-btn" data-canvas="chartFyTrend" data-filename="va_fiscal_year_trend">Download PNG</button></div><p class="caption-note">Publication count by VA fiscal year (Oct–Sep), based on the derived canonical publication date.</p><div class="chart-wrap"><canvas id="chartFyTrend"></canvas></div></div></div>
-        <div class="col-md-5"><div class="section-card"><div class="d-flex justify-content-between align-items-center"><h6 class="mb-0">Document types</h6><button class="btn btn-sm btn-outline-secondary chart-download-btn" data-canvas="chartDocTypes" data-filename="document_types">Download PNG</button></div><p class="caption-note">Top 10 Dimensions document types (e.g., Article, Preprint, Review Article) among the filtered records.</p><div class="chart-wrap"><canvas id="chartDocTypes"></canvas></div></div></div>
+        <div class="col-md-5"><div class="section-card"><div class="d-flex justify-content-between align-items-center"><h6 class="mb-0">Document types</h6><button class="btn btn-sm btn-outline-secondary chart-download-btn" data-canvas="chartDocTypes" data-filename="document_types">Download PNG</button></div><p class="caption-note">Top 10 VARR document types (e.g., Article, Preprint, Review Article) among the filtered records.</p><div class="chart-wrap"><canvas id="chartDocTypes"></canvas></div></div></div>
       </div>
       <div class="row g-3">
         <div class="col-md-12">
@@ -262,7 +262,7 @@
     <div id="tab-ord" class="tab-pane d-none">
       <div class="section-card">
         <p class="caption-note">
-          Dimensions has no dedicated ORD field, so Broad Portfolio tags are inferred from VA grant award prefixes
+          VARR has no dedicated ORD field, so Broad Portfolio tags are inferred from VA grant award prefixes
           and service names in funding/acknowledgement text. Actively Managed Portfolio tags are inferred from
           topic keywords in title/abstract/MeSH terms, but a topic match alone is not funding evidence — an
           Actively Managed tag is only counted here once the record also carries ORD funding evidence (a Broad
@@ -285,7 +285,7 @@
           Adds a corroboration check for the subset of publications also manually submitted to PubTracker.
           PubTracker only covers user-submitted records and is not comprehensive, so turning this on never
           changes the ORD numbers above — it only adds an extra section below. Leave it off to keep the
-          Dimensions-only view (the default, unaffected by this feature).
+          VARR-only view (the default, unaffected by this feature).
         </p>
         <div id="pubtrackerCrossrefResults" class="mt-2 d-none"></div>
       </div>
@@ -361,7 +361,7 @@
     <div id="tab-impact" class="tab-pane d-none">
       <div class="section-card">
         <p class="caption-note mb-0">
-          Metrics are computed by Dimensions, not calculated locally, across the currently filtered records. Times cited =
+          Metrics are provided by VARR, not calculated locally, across the currently filtered records. Times cited =
           raw citation count at export time. RCR/FCR = field-normalized citation scores (1.0 = average for that field).
           Citation counts naturally grow with publication age — use for context, not to rank research quality.
         </p>
@@ -372,7 +372,7 @@
         <dl class="mt-2 mb-0 row">
           <dt class="col-sm-3">Median citations</dt><dd class="col-sm-9">The middle value of "Times cited" across filtered publications; half have more citations, half have fewer. Median (not mean) is used here because a few highly-cited papers can otherwise skew the average.</dd>
           <dt class="col-sm-3">Mean RCR</dt><dd class="col-sm-9">Average Relative Citation Ratio. 1.0 = typical citation performance for the paper's field and age; above 1.0 is above-average, below 1.0 is below-average. "N/A" means no filtered records have an RCR value.</dd>
-          <dt class="col-sm-3">Mean FCR</dt><dd class="col-sm-9">Average Field Citation Ratio, Dimensions' own field-normalized measure, interpreted the same way as RCR (1.0 = average).</dd>
+          <dt class="col-sm-3">Mean FCR</dt><dd class="col-sm-9">Average Field Citation Ratio, VARR's own field-normalized measure, interpreted the same way as RCR (1.0 = average).</dd>
           <dt class="col-sm-3">Unique journals</dt><dd class="col-sm-9">Count of distinct journal/source titles among the filtered publications.</dd>
         </dl>
       </details>
