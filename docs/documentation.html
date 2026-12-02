@@ -83,6 +83,7 @@
           <li class="nav-item"><a class="nav-link" href="#purpose-scope">1. Purpose and Scope</a></li>
           <li class="nav-item"><a class="nav-link" href="#development-history">2. Development History</a></li>
           <li class="nav-item"><a class="nav-link" href="#architecture">3. System Architecture &amp; Data Pipeline</a></li>
+          <li class="nav-item"><a class="nav-link" href="#varr-source">3a. How Research Radar Collects Data</a></li>
           <li class="nav-item"><a class="nav-link" href="#file-reference">4. File &amp; Component Reference</a></li>
           <li class="nav-item"><a class="nav-link" href="#refresh-data">5. How to Refresh the Data</a></li>
           <li class="nav-item"><a class="nav-link" href="#update-pubtracker">5a. Updating the PubTracker Data</a></li>
@@ -189,6 +190,42 @@ dashboard.py                      build_static_dashboard_data.py
                                            v
                                   docs/*.html + *.js
                                   (GitHub Pages, browser-side rendering)</pre>
+      </section>
+
+      <section id="varr-source" class="section-card">
+        <h2>3a. How VA Research Radar Collects Its Data <a class="anchor-link" href="#varr-source">#</a></h2>
+        <p>VA Research Radar (VARR) is a separate project (<code class="inline">vadaily</code>) that runs a daily pipeline: it queries three public bibliographic sources, merges the results into one record per publication, classifies VA funding, and stores everything in a SQLite database (<code class="inline">vadaily.db</code>). This tool reads that database; it does not call the sources itself, apart from the Crossref/PubMed print-date lookups described in Step 2.</p>
+
+        <h3>Schedule</h3>
+        <p>A GitHub Actions workflow runs every day at 11:00 UTC (and on demand), executes <code class="inline">python -m vadaily.pipeline</code>, commits the refreshed database and site data, and redeploys the VARR site. Each run re-queries the sources for the last 45 days (never earlier than the configured start date), so late-indexed papers are picked up. Everything already stored is kept and re-merged with the fresh results.</p>
+
+        <h3>The three sources</h3>
+        <table class="table ref-table table-sm table-striped">
+          <thead><tr><th>Source</th><th>How VA publications are found</th><th>What it contributes</th></tr></thead>
+          <tbody>
+            <tr><td><strong>PubMed</strong> (NCBI E-utilities)</td><td>A search of author affiliations for VA phrases ("Veterans Affairs", "Veterans Health Administration", "VA Medical Center", "VAMC", "VAHCS", and similar) plus VA research-service grant tags (BLRD, CSRD, HSRD, RRD, CSP).</td><td>Titles, abstracts, MeSH terms, author affiliations, grant IDs, issue dates, PMIDs.</td></tr>
+            <tr><td><strong>OpenAlex</strong></td><td>Works with an author affiliated with the U.S. Department of Veterans Affairs institution (which includes its child institutions) or funded by the VA funder record.</td><td>Standardized organizations, open-access status, citation counts, funders, DOIs, and journal metrics (2-year mean citedness) used for journal tiering.</td></tr>
+            <tr><td><strong>Crossref</strong></td><td>Works registered with the VA as a funder (by funder DOI), plus affiliation searches such as "Veterans Affairs", "VA Medical Center", "VA Healthcare System", "VA Hospital" and "MIRECC".</td><td>Catches conference abstracts and journals whose VA affiliation PubMed and OpenAlex miss; also provides DOIs, dates and funder/award data.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Merging into one record per publication</h3>
+        <ul>
+          <li>Records from different sources are grouped when they share a DOI, a PMID or an OpenAlex ID, so one paper found by all three sources becomes a single record.</li>
+          <li>For single-value fields (title, abstract, journal, date, type, and so on) the highest-priority non-empty value wins: PubMed first, then OpenAlex, then Crossref; freshly fetched data outranks the stored copy. List-type fields (funders, grant IDs, organizations, MeSH terms) are combined across sources.</li>
+          <li>When a PubMed ID is known but no abstract was found, the abstract is back-filled from PubMed.</li>
+          <li>The publication date VARR stores is the earliest known date, usually the online date. This is why this tool looks up print/issue dates separately (Section 2, Step 2).</li>
+        </ul>
+
+        <h3>Funding classification</h3>
+        <p>VARR scans funding statements, acknowledgements and grant fields for VA ORD award numbers (the BX, CX, HX and RX prefixes, which map to BLR&amp;D, CSR&amp;D, HSR&amp;D and RR&amp;D), Cooperative Studies Program numbers, explicit service names, and general ORD terms (Merit Review, Career Development Award, Million Veteran Program, and so on). Disclaimer-style sentences ("the views expressed do not reflect...") are discounted, and a trailing "VA" that is really the state abbreviation for Virginia is ignored. Each record is labelled ORD-funded, VA-funded only, or neither.</p>
+
+        <h3>Scoring (VARR's own prioritization, not used for compliance)</h3>
+        <p>VARR also gives each record a score and a High / Medium / Low tier for its own newsletter-style review, based on topic keywords (for example suicide prevention, toxic exposures, TBI, homelessness), study design (randomized trials, meta-analyses), journal tier, funding and open-access status, with penalties for preprints, abstracts, errata and retractions. This tool does not use the score; it uses the underlying publication, organization, funding and date fields.</p>
+
+        <h3>What reaches this tool</h3>
+        <p><code class="inline">export_varr_baseline.py</code> reads the VARR database for one fiscal year and writes the baseline CSV. It maps VARR publication types to the Dimensions-style types the processors expect, drops datasets, software, study registrations and peer reviews, adds the print dates, grades each record's VA evidence (strong / medium / weak), and keeps the standardized organizations used for facility matching. Source coverage and timing therefore depend on when VARR last ran and how far back its start date reaches.</p>
+        <p class="caption-note">Source of this description: the VARR repository's pipeline code and <code class="inline">config/settings.yaml</code>. If the queries or schedule change there, update this section.</p>
       </section>
 
       <section id="file-reference" class="section-card">
