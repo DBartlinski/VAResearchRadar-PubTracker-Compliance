@@ -1,0 +1,36 @@
+
+<table border="1">
+  <tr>
+    <th>RecordID</th>
+    <th>Submitted Date</th>
+    <th>Type</th>
+    <th>Authors</th>
+    <th>Author VAMC/VA Healthcare System</th>
+    <th>Title</th>
+    <th>Journal</th>
+    <th>Publication Date</th>
+    <th>meetingName</th>
+    <th>mediaName</th>
+    <th>activityName</th>
+    <th>Location</th>
+    <th>press</th>
+    <th>newsRelease</th>
+    <th>vaFunded</th>
+    <th>Primary Funding Source</th>
+    <th>Submitter Name</th>
+    <th>Submitter VA Acct</th>
+    <th>submitterCenterType</th>
+    <th>submitterCenter</th>
+    <th>submitterMedCenter</th>
+    <th>submitterMedCenterNum</th>
+    <th>submitterVISN</th>
+  </tr>
+  
+</table>
+
+</body>
+</html>
+
+
+</body>
+</html>
