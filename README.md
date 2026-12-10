@@ -41,6 +41,20 @@ The PubTracker exports are gitignored (`*.xlsx`; keep CSVs out of commits too), 
    Add `-Db "<path>\vadaily.db"` to re-export the VARR baseline first. The script rebuilds `docs/data/` and prints a summary. It does not commit or push.
 4. Review `git status` and `git diff --stat docs`, then commit and push to publish. The Pages workflow redeploys on push.
 
+### Weekly automatic refresh
+
+The Windows scheduled task **PubTracker Compliance-VARR weekly refresh** runs `weekly_refresh.ps1` every Monday at 8:00 AM (or at the next opportunity if the PC was off). It downloads the latest `vadaily.db` from the VARR repository, runs `refresh.ps1`, and commits and pushes the changed data so Pages redeploys. It uses the newest export in `PubTracker Export/`, so drop in a fresh PubTracker export before Monday to update the compliance percentages; it logs a warning when the newest export is over 14 days old. Output goes to `weekly_refresh.log` (gitignored). Run `.\weekly_refresh.ps1` to trigger it by hand.
+
+To recreate the task:
+
+```powershell
+$action = New-ScheduledTaskAction -Execute "powershell.exe" -WorkingDirectory $PWD.Path `
+  -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$PWD\weekly_refresh.ps1`""
+$trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday -At 8am
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName "PubTracker Compliance-VARR weekly refresh" -Action $action -Trigger $trigger -Settings $settings
+```
+
 The local Streamlit app (`streamlit run dashboard.py`) picks up the newest export set each time it starts or reruns, and reloads when a file's modification time changes.
 
 ## Differences from the Dimensions baseline

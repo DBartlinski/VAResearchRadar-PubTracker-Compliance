@@ -40,6 +40,7 @@ PubTracker Export/*.png
 
 # Local run artifacts
 out.txt
+weekly_refresh.log
 test_output.log
 validation_report.txt
 
